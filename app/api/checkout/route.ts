@@ -59,13 +59,15 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     console.error("checkout error:", err);
+    const raw = String(err?.message || "");
+    const authIssue = /401|invalid_token|expired|revoked|unauthorized/i.test(raw);
     return NextResponse.json(
       {
-        error:
-          err?.message ||
-          "Failed to create checkout. Make sure POLAR_ACCESS_TOKEN and product IDs are set.",
+        error: authIssue
+          ? "Payments are temporarily unavailable — the Polar access token is invalid or expired. Please try again shortly."
+          : raw || "Failed to create checkout. Make sure POLAR_ACCESS_TOKEN and product IDs are set.",
       },
-      { status: 500 }
+      { status: authIssue ? 503 : 500 }
     );
   }
 }
