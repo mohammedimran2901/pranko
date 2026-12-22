@@ -125,19 +125,53 @@ function hasSupabaseConfig(): boolean {
   );
 }
 
+/**
+ * Supabase health tracking.
+ *
+ * If Supabase is unreachable (paused project, bad key, network timeout), we
+ * must not silently lose credit writes or make every user look like they have
+ * 0 credits. After a failure we skip Supabase for a short window and fall back
+ * to the shared in-memory store instead of paying the timeout on every call.
+ */
+const SUPABASE_RETRY_MS = 60_000;
+
+function supabaseSuspended(): boolean {
+  return Date.now() < ((globalThis as any).__prankoSupabaseDownUntil || 0);
+}
+
+function markSupabaseDown(err?: any): void {
+  const until = (globalThis as any).__prankoSupabaseDownUntil || 0;
+  if (Date.now() >= until) {
+    console.warn(
+      "[credits] Supabase unavailable — falling back to in-memory credits:",
+      err?.message || err || "unknown error"
+    );
+  }
+  (globalThis as any).__prankoSupabaseDownUntil = Date.now() + SUPABASE_RETRY_MS;
+}
+
+function markSupabaseUp(): void {
+  (globalThis as any).__prankoSupabaseDownUntil = 0;
+}
+
 class SupabaseCreditsStore {
   async get(userId: string): Promise<UserCredits | undefined> {
     try {
       const sb = getSupabase();
-      const { data } = await sb
+      const { data, error } = await sb
         .from(CREDITS_TABLE)
         .select("*")
         .eq("user_id", userId)
-        .single();
+        .maybeSingle();
+      if (error) {
+        markSupabaseDown(error);
+        return undefined;
+      }
+      markSupabaseUp();
       if (!data) return undefined;
       return rowToCredits(data as CreditsRow);
-    } catch {
-      // Table may not exist yet, or Supabase unreachable.
+    } catch (e) {
+      markSupabaseDown(e);
       return undefined;
     }
   }
@@ -146,15 +180,17 @@ class SupabaseCreditsStore {
     const existing = await this.get(userId);
     if (existing) return existing;
     const rec: UserCredits = { userId, credits: 0 };
+    if (supabaseSuspended()) return rec;
     try {
       const sb = getSupabase();
-      await sb.from(CREDITS_TABLE).upsert({
+      const { error } = await sb.from(CREDITS_TABLE).upsert({
         user_id: userId,
         credits: 0,
         canceled: false,
       });
-    } catch {
-      // Fall through — caller gets the in-memory object.
+      if (error) markSupabaseDown(error);
+    } catch (e) {
+      markSupabaseDown(e);
     }
     return rec;
   }
@@ -165,6 +201,7 @@ class SupabaseCreditsStore {
   ): Promise<UserCredits> {
     const existing = await this.ensure(userId);
     const updated: UserCredits = { ...existing, ...patch };
+    if (supabaseSuspended()) return updated;
     try {
       const sb = getSupabase();
       const row: CreditsRow = {
@@ -176,9 +213,11 @@ class SupabaseCreditsStore {
         email: updated.email ?? null,
         canceled: updated.canceled ?? false,
       };
-      await sb.from(CREDITS_TABLE).upsert(row);
-    } catch (err) {
-      console.error("credits.set upsert failed:", err);
+      const { error } = await sb.from(CREDITS_TABLE).upsert(row);
+      if (error) markSupabaseDown(error);
+      else markSupabaseUp();
+    } catch (e) {
+      markSupabaseDown(e);
     }
     return updated;
   }
@@ -207,23 +246,24 @@ class SupabaseCreditsStore {
       const sb = getSupabase();
       const { data, error } = await sb
         .rpc("consume_credit", { p_user_id: userId });
-      if (error) {
-        // RPC may not exist (first deploy). Fall back to read-then-write.
-        const rec = await this.get(userId);
-        if (!rec || rec.credits <= 0) return null;
-        const next = rec.credits - 1;
-        await this.set(userId, { credits: next });
-        return next;
+      if (!error) {
+        markSupabaseUp();
+        // consume_credit returns { new_balance, error } — null means no credits.
+        const row = data as any;
+        if (row?.error === "no_credits" || row?.error === "user_not_found") return null;
+        return row?.new_balance ?? null;
       }
-      // consume_credit returns the new balance or null if no credits.
-      return (data as any)?.new_balance ?? null;
-    } catch {
-      // Fallback: read-modify-write (non-atomic but works for low traffic).
+      markSupabaseDown(error);
+      if (supabaseSuspended()) return null;
+      // RPC may not exist (first deploy). Fall back to read-then-write.
       const rec = await this.get(userId);
       if (!rec || rec.credits <= 0) return null;
       const next = rec.credits - 1;
       await this.set(userId, { credits: next });
       return next;
+    } catch (e) {
+      markSupabaseDown(e);
+      return null;
     }
   }
 
@@ -234,33 +274,49 @@ class SupabaseCreditsStore {
 
 // ── Unified public API ───────────────────────────────────────────────
 
-const inMemory = new InMemoryCreditsStore();
+// Next.js compiles each route handler into its own bundle, so a module-level
+// instance would NOT be shared between /api/credits, /api/create-job, etc.
+// Store it on globalThis (same pattern as lib/store.ts).
+const inMemory: InMemoryCreditsStore =
+  (globalThis as any).__prankoMemCredits ??
+  ((globalThis as any).__prankoMemCredits = new InMemoryCreditsStore());
 const supabaseStore = new SupabaseCreditsStore();
 
 function useSupabase(): boolean {
-  return hasSupabaseConfig();
+  return hasSupabaseConfig() && !supabaseSuspended();
 }
 
 export const credits = {
-  get(userId: string): Promise<UserCredits | undefined> {
-    if (useSupabase()) return supabaseStore.get(userId);
-    return Promise.resolve(inMemory.get(userId));
+  async get(userId: string): Promise<UserCredits | undefined> {
+    if (useSupabase()) {
+      const rec = await supabaseStore.get(userId);
+      if (rec) return rec;
+      if (!supabaseSuspended()) return undefined; // Supabase is healthy — no row.
+    }
+    return inMemory.get(userId);
   },
 
-  ensure(userId: string): Promise<UserCredits> {
-    if (useSupabase()) return supabaseStore.ensure(userId);
-    return Promise.resolve(inMemory.ensure(userId));
+  async ensure(userId: string): Promise<UserCredits> {
+    if (useSupabase()) {
+      const rec = await supabaseStore.ensure(userId);
+      if (!supabaseSuspended()) return rec;
+    }
+    return inMemory.ensure(userId);
   },
 
-  set(
+  async set(
     userId: string,
     patch: Partial<UserCredits>
   ): Promise<UserCredits> {
-    if (useSupabase()) return supabaseStore.set(userId, patch);
-    return Promise.resolve(inMemory.set(userId, patch));
+    if (useSupabase()) {
+      const rec = await supabaseStore.set(userId, patch);
+      if (!supabaseSuspended()) return rec;
+      return inMemory.set(userId, rec);
+    }
+    return inMemory.set(userId, patch);
   },
 
-  refill(
+  async refill(
     userId: string,
     opts?: {
       subscriptionId?: string;
@@ -268,18 +324,29 @@ export const credits = {
       periodEnd?: number;
     }
   ): Promise<UserCredits> {
-    if (useSupabase()) return supabaseStore.refill(userId, opts);
-    return Promise.resolve(inMemory.refill(userId, opts));
+    if (useSupabase()) {
+      const rec = await supabaseStore.refill(userId, opts);
+      if (!supabaseSuspended()) return rec;
+      return inMemory.set(userId, rec);
+    }
+    return inMemory.refill(userId, opts);
   },
 
-  consume(userId: string): Promise<number | null> {
-    if (useSupabase()) return supabaseStore.consume(userId);
-    return Promise.resolve(inMemory.consume(userId));
+  async consume(userId: string): Promise<number | null> {
+    if (useSupabase()) {
+      const remaining = await supabaseStore.consume(userId);
+      if (remaining !== null) return remaining;
+      if (!supabaseSuspended()) return null; // Healthy Supabase — truly out of credits.
+    }
+    return inMemory.consume(userId);
   },
 
-  cancel(userId: string): Promise<void> {
-    if (useSupabase()) return supabaseStore.cancel(userId);
-    return Promise.resolve(inMemory.cancel(userId));
+  async cancel(userId: string): Promise<void> {
+    if (useSupabase()) {
+      await supabaseStore.cancel(userId);
+      if (!supabaseSuspended()) return;
+    }
+    inMemory.cancel(userId);
   },
 };
 
