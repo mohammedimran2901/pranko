@@ -249,7 +249,7 @@ function CreatePageInner() {
                             : "bg-pranko-bg text-pranko-muted border-pranko-border hover:border-pranko-lime/60 hover:text-white"
                         }`}
                       >
-                        {tpl.emoji} {templateText[tpl.titleKey] || tpl.id}
+                        {templateText[tpl.titleKey] || tpl.id}
                       </button>
                     );
                   })}
