@@ -67,10 +67,33 @@ export async function GET() {
     }
   }
 
+  // Polar payments token — checkout fails with 401 if this is expired/revoked.
+  const polarToken = process.env.POLAR_ACCESS_TOKEN || "";
+  const polarServer = (process.env.POLAR_SERVER || "sandbox") === "production" ? "production" : "sandbox";
+  const polarBase =
+    polarServer === "production" ? "https://api.polar.sh" : "https://sandbox-api.polar.sh";
+  const polar: { configured: boolean; server: string; valid?: boolean; error?: string } = {
+    configured: polarToken.length >= 10,
+    server: polarServer,
+  };
+  if (polar.configured) {
+    try {
+      const res = await fetch(`${polarBase}/v1/organizations`, {
+        headers: { Authorization: `Bearer ${polarToken}` },
+        signal: AbortSignal.timeout(4000),
+      });
+      polar.valid = res.ok;
+      if (!res.ok) polar.error = `HTTP ${res.status}`;
+    } catch (e: any) {
+      polar.valid = false;
+      polar.error = e.message || "network error";
+    }
+  }
+
   const ok = Boolean(falKey.configured && falKey.valid);
   const creditsBackend = supabase.configured && supabase.reachable ? "supabase" : "memory";
   return NextResponse.json(
-    { ok, model, falKey, supabase, creditsBackend },
+    { ok, model, falKey, supabase, creditsBackend, polar },
     { status: ok ? 200 : 503 }
   );
 }
