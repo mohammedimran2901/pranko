@@ -5,9 +5,10 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
+import { describeFalError } from "@/lib/fal";
 
 const FAL_KEY = process.env.FAL_KEY || "";
-const FAL_MODEL = "fal-ai/xai/reference-to-video";
+const FAL_MODEL = process.env.FAL_MODEL || "fal-ai/xai/reference-to-video";
 
 function authHeaders(): Record<string, string> {
   return { Authorization: `Key ${FAL_KEY}` };
@@ -59,7 +60,19 @@ export async function GET(req: NextRequest) {
 
   try {
     const statusRes = await fetch(statusUrl, { method: "GET", headers: authHeaders() });
-    if (!statusRes.ok) return NextResponse.json({ id, status: "generating" });
+    if (!statusRes.ok) {
+      // 401/403 means the fal key itself is bad — fail fast instead of
+      // making the user watch a spinner for 6 minutes.
+      if ([401, 403, 404].includes(statusRes.status)) {
+        const body = await statusRes.text().catch(() => "");
+        const error = describeFalError(statusRes.status, "status check", body);
+        if (job) {
+          try { await store.updateJob(job.id, { status: "failed", error }); } catch {}
+        }
+        return NextResponse.json({ id, status: "failed", error });
+      }
+      return NextResponse.json({ id, status: "generating" });
+    }
 
     const statusData = await statusRes.json();
 
@@ -80,8 +93,28 @@ export async function GET(req: NextRequest) {
     }
 
     if (statusData.status === "FAILED" || statusData.status === "ERROR") {
-      try { if (job) await store.updateJob(job.id, { status: "failed", error: "Fal generation failed" }); } catch {}
-      return NextResponse.json({ id, status: "failed", error: "Generation failed" });
+      // Try to pull the real reason from fal's result endpoint.
+      let detail = "Fal generation failed";
+      try {
+        const errRes = await fetch(resultUrl, { method: "GET", headers: authHeaders() });
+        const txt = await errRes.text().catch(() => "");
+        if (txt) {
+          try {
+            const parsed = JSON.parse(txt);
+            detail =
+              parsed?.detail ||
+              parsed?.error?.message ||
+              parsed?.error ||
+              statusData?.error?.message ||
+              statusData?.error ||
+              detail;
+          } catch {
+            detail = txt.substring(0, 200) || detail;
+          }
+        }
+      } catch {}
+      try { if (job) await store.updateJob(job.id, { status: "failed", error: String(detail) }); } catch {}
+      return NextResponse.json({ id, status: "failed", error: String(detail) });
     }
 
     return NextResponse.json({ id, status: "generating", falStatus: statusData.status });

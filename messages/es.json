@@ -70,7 +70,9 @@
     "uploadTip": "JPG, PNG. Máx. 10MB.",
     "promptLabel": "¿Qué debería pasar en el video?",
     "promptPlaceholder": "ej: hazme ganar la lotería en TV en vivo, hazme bailar como si nadie mirara en una boda, haz que me persiga un pingüino gigante",
-    "generateButton": "Generar video de broma"
+    "generateButton": "Generar video de broma",
+    "xmasPackTitle": "🎄 Pack de bromas navideñas",
+    "xmasPackHint": "Toca una idea festiva para rellenar el prompt y pulsa generar."
   },
   "generating": {
     "title": "Pranko está cocinando...",

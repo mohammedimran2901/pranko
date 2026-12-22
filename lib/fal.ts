@@ -12,7 +12,7 @@
 const FAL_BASE = "https://queue.fal.run";
 const STORAGE_BASE = "https://rest.fal.ai/storage";
 const FAL_KEY = process.env.FAL_KEY || "";
-const FAL_MODEL = "fal-ai/xai/reference-to-video";
+const FAL_MODEL = process.env.FAL_MODEL || "fal-ai/xai/reference-to-video";
 
 function authHeaders(): Record<string, string> {
   return { Authorization: `Key ${FAL_KEY}` };
@@ -22,6 +22,26 @@ function requireFalKey(): void {
   if (!FAL_KEY || FAL_KEY.length < 10) {
     throw new Error("FAL_KEY is not configured. Add it to .env.");
   }
+}
+
+/**
+ * Turn a fal.ai error body into a readable message. Recognises the
+ * "API key has been revoked" response so the failure is obvious in logs
+ * and in the UI instead of a generic 401.
+ */
+export function describeFalError(status: number, label: string, bodyText: string): string {
+  let detail = bodyText;
+  try {
+    const parsed = JSON.parse(bodyText);
+    detail = parsed?.detail || parsed?.error?.message || parsed?.error || parsed?.message || bodyText;
+  } catch {
+    // Body was not JSON — keep the raw text.
+  }
+  detail = String(detail ?? "").trim();
+  if (status === 401 || status === 403 || /revoked|invalid api key|invalid key/i.test(detail)) {
+    return `fal.ai rejected the FAL_KEY (${detail || `HTTP ${status}`}). Create a new key at https://fal.ai/dashboard/keys and update FAL_KEY.`;
+  }
+  return `Fal ${label} failed (${status}): ${detail.substring(0, 300)}`;
 }
 
 /** Helper: safely parse JSON from a response, throwing a clear error on failure. */
@@ -52,7 +72,7 @@ export async function uploadImage(base64DataUri: string): Promise<string> {
   });
   if (!initRes.ok) {
     const text = await initRes.text();
-    throw new Error(`Fal upload initiate failed: ${initRes.status} ${text.substring(0, 200)}`);
+    throw new Error(describeFalError(initRes.status, "upload initiate", text));
   }
   const { upload_url, file_url } = await safeJson(initRes, "upload initiate");
 
@@ -81,7 +101,7 @@ export async function submitVideoGeneration(prompt: string, imageUrl: string): P
   });
   const data = await safeJson(response, "generation submit");
   if (!response.ok) {
-    throw new Error(`Fal generation failed (${response.status}): ${JSON.stringify(data).substring(0, 300)}`);
+    throw new Error(describeFalError(response.status, "generation submit", JSON.stringify(data)));
   }
   return {
     requestId: data.request_id,

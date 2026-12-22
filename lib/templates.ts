@@ -5,7 +5,7 @@
  * only the UI labels are translated via i18n keys.
  */
 
-export type Mode = "ex" | "boss" | "mom" | "roommate" | "crush" | "merge" | "custom";
+export type Mode = "ex" | "boss" | "mom" | "roommate" | "crush" | "merge" | "xmas" | "custom";
 
 export interface PrankTemplate {
   id: string;
@@ -27,6 +27,7 @@ export const MODES: { id: Mode; emoji: string; nameKey: string; taglineKey: stri
   { id: "roommate", emoji: "🏠", nameKey: "modes.roommate.name", taglineKey: "modes.roommate.tagline", descKey: "modes.roommate.desc", color: "from-orange-500 to-yellow-500" },
   { id: "crush",    emoji: "😍", nameKey: "modes.crush.name",    taglineKey: "modes.crush.tagline",    descKey: "modes.crush.desc",    color: "from-pranko-pink to-pranko-purple" },
   { id: "merge",    emoji: "🪄", nameKey: "modes.merge.name",    taglineKey: "modes.merge.tagline",    descKey: "modes.merge.desc",    color: "from-pranko-cyan to-pranko-lime" },
+  { id: "xmas",     emoji: "🎄", nameKey: "modes.xmas.name",     taglineKey: "modes.xmas.tagline",     descKey: "modes.xmas.desc",     color: "from-emerald-500 to-red-500" },
   { id: "custom",   emoji: "✨", nameKey: "modes.custom.name",   taglineKey: "modes.custom.tagline",   descKey: "modes.custom.desc",   color: "from-pranko-lime to-pranko-cyan" },
 ];
 
@@ -303,6 +304,54 @@ export const TEMPLATES: PrankTemplate[] = [
     descKey: "templates.merge.redcarpet.desc",
     prompt: "photo of the subject on the scene setting, paparazzi flashes, glamorous event look, ultra realistic, sharp details, natural integration",
     merge: true,
+  },
+
+  // ============ XMAS MODE (5) — festive holiday pack ============
+  {
+    id: "xmas-chimney",
+    mode: "xmas",
+    emoji: "🎅",
+    titleKey: "templates.xmas.chimney.title",
+    descKey: "templates.xmas.chimney.desc",
+    prompt: "photo of person dressed as Santa Claus stuck halfway down a brick chimney on a snowy rooftop at night, legs sticking out, sack of presents beside them, glowing christmas lights, ultra realistic",
+    trending: true,
+    isNew: true,
+  },
+  {
+    id: "xmas-elf",
+    mode: "xmas",
+    emoji: "🧝",
+    titleKey: "templates.xmas.elf.title",
+    descKey: "templates.xmas.elf.desc",
+    prompt: "photo of person transformed into a tiny elf sitting on a wooden shelf next to christmas cookies and a candle, green elf costume with pointy hat, mischievous grin, warm christmas lights bokeh, ultra realistic",
+    isNew: true,
+  },
+  {
+    id: "xmas-snowglobe",
+    mode: "xmas",
+    emoji: "❄️",
+    titleKey: "templates.xmas.snowglobe.title",
+    descKey: "templates.xmas.snowglobe.desc",
+    prompt: "photo of person trapped inside a giant glass snow globe being shaken, tiny person inside, snow swirling around them, cozy living room with a christmas tree in the background, ultra realistic",
+    isNew: true,
+  },
+  {
+    id: "xmas-grinch",
+    mode: "xmas",
+    emoji: "🎄",
+    titleKey: "templates.xmas.grinch.title",
+    descKey: "templates.xmas.grinch.desc",
+    prompt: "photo of person with green Grinch-style face paint sneaking past a christmas tree while stealing wrapped presents, red santa hat, mischievous grin, cozy living room at night, ultra realistic",
+    isNew: true,
+  },
+  {
+    id: "xmas-reindeer",
+    mode: "xmas",
+    emoji: "🦌",
+    titleKey: "templates.xmas.reindeer.title",
+    descKey: "templates.xmas.reindeer.desc",
+    prompt: "photo of person wearing reindeer antlers and a glowing red nose harness pulling Santa's sleigh through a starry snowy sky, magical christmas night, ultra realistic",
+    isNew: true,
   },
 ];
 

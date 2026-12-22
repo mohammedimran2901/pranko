@@ -73,6 +73,18 @@ export const TEMPLATE_TRANSLATIONS = {
     "templates.merge.car.desc": "Subject + scene — holding the keys",
     "templates.merge.redcarpet.title": "Red carpet 🌟",
     "templates.merge.redcarpet.desc": "Subject + scene — paparazzi moment",
+
+    // ============ XMAS MODE (holiday pack) ============
+    "templates.xmas.chimney.title": "Stuck in the chimney 🎅",
+    "templates.xmas.chimney.desc": "Santa got wedged. Again.",
+    "templates.xmas.elf.title": "Elf on the shelf 🧝",
+    "templates.xmas.elf.desc": "Tiny, festive, slightly evil",
+    "templates.xmas.snowglobe.title": "Trapped in a snow globe ❄️",
+    "templates.xmas.snowglobe.desc": "Shake it. See what happens.",
+    "templates.xmas.grinch.title": "Grinch mode 🎄",
+    "templates.xmas.grinch.desc": "Stealing Christmas, one present at a time",
+    "templates.xmas.reindeer.title": "Reindeer for hire 🦌",
+    "templates.xmas.reindeer.desc": "Glowing nose, sleigh, zero regrets",
   },
   fr: {
     "templates.ex.rolex.title": "Je flex une Rolex 💍",
@@ -141,6 +153,18 @@ export const TEMPLATE_TRANSLATIONS = {
     "templates.merge.car.desc": "Sujet + scène — les clés à la main",
     "templates.merge.redcarpet.title": "Tapis rouge 🌟",
     "templates.merge.redcarpet.desc": "Sujet + scène — moment paparazzi",
+
+    // ============ XMAS MODE (holiday pack) ============
+    "templates.xmas.chimney.title": "Coincé dans la cheminée 🎅",
+    "templates.xmas.chimney.desc": "Le Père Noël est bloqué. Encore.",
+    "templates.xmas.elf.title": "Lutin sur l'étagère 🧝",
+    "templates.xmas.elf.desc": "Mini, festif, légèrement maléfique",
+    "templates.xmas.snowglobe.title": "Piégé dans une boule à neige ❄️",
+    "templates.xmas.snowglobe.desc": "Secoue-la. Vois ce qui se passe.",
+    "templates.xmas.grinch.title": "Mode Grinch 🎄",
+    "templates.xmas.grinch.desc": "Vole Noël, un cadeau à la fois",
+    "templates.xmas.reindeer.title": "Rencontre un renne 🦌",
+    "templates.xmas.reindeer.desc": "Nez qui brille, traîneau, zéro regret",
   },
   es: {
     "templates.ex.rolex.title": "FLEX un Rolex 💍",
@@ -209,6 +233,18 @@ export const TEMPLATE_TRANSLATIONS = {
     "templates.merge.car.desc": "Sujeto + escena — con las llaves",
     "templates.merge.redcarpet.title": "Alfombra roja 🌟",
     "templates.merge.redcarpet.desc": "Sujeto + escena — momento paparazzi",
+
+    // ============ XMAS MODE (holiday pack) ============
+    "templates.xmas.chimney.title": "Atrapado en la chimenea 🎅",
+    "templates.xmas.chimney.desc": "Papá Noel se quedó atascado. Otra vez.",
+    "templates.xmas.elf.title": "Elfo en el estante 🧝",
+    "templates.xmas.elf.desc": "Diminuto, festivo, un poco malvado",
+    "templates.xmas.snowglobe.title": "Atrapado en una bola de nieve ❄️",
+    "templates.xmas.snowglobe.desc": "Agítala. Mira qué pasa.",
+    "templates.xmas.grinch.title": "Modo Grinch 🎄",
+    "templates.xmas.grinch.desc": "Roba la Navidad, regalo a regalo",
+    "templates.xmas.reindeer.title": "Reno en alquiler 🦌",
+    "templates.xmas.reindeer.desc": "Nariz brillante, trineo, cero arrepentimiento",
   },
 } as const;
 

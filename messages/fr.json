@@ -70,7 +70,9 @@
     "uploadTip": "JPG, PNG. Max 10 Mo.",
     "promptLabel": "Que doit-il se passer dans la vidéo ?",
     "promptPlaceholder": "ex : fais-moi gagner au loto à la télé, fais-moi danser comme si personne ne regardait à un mariage, fais-moi courir après un pingouin géant",
-    "generateButton": "Générer la vidéo blague"
+    "generateButton": "Générer la vidéo blague",
+    "xmasPackTitle": "🎄 Pack de blagues de Noël",
+    "xmasPackHint": "Touche une idée festive pour remplir le prompt — puis lance la génération."
   },
   "generating": {
     "title": "Pranko prépare votre blague...",

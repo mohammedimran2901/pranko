@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Sparkles, X, Loader2, CreditCard, Coins, Bug } from "lucide-react";
+import { getTemplatesByMode } from "@/lib/templates";
+import { TEMPLATE_TRANSLATIONS } from "@/lib/template-i18n";
 
 const STORAGE_KEY = "pranko_draft_v2";
 const TEST_CREDITS_KEY = "pranko_test_credits";
@@ -25,6 +27,12 @@ function CreatePageInner() {
   const searchParams = useSearchParams();
   const t = useTranslations("create");
   const prefix = locale === "en" ? "" : `/${locale}`;
+
+  // Christmas prank pack — quick-pick prompts shown above the textarea.
+  const xmasTemplates = getTemplatesByMode("xmas");
+  const templateText: Record<string, string> =
+    (TEMPLATE_TRANSLATIONS as Record<string, Record<string, string>>)[locale] ||
+    TEMPLATE_TRANSLATIONS.en;
 
   const [image, setImage] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -223,6 +231,31 @@ function CreatePageInner() {
 
           {image && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
+              {/* Christmas prank pack — tap a festive idea to fill the prompt */}
+              <div className="mb-5">
+                <p className="text-sm font-semibold text-white mb-2">{t("xmasPackTitle")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {xmasTemplates.map((tpl) => {
+                    const active = prompt.trim() === tpl.prompt;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => handlePromptChange(tpl.prompt)}
+                        title={templateText[tpl.descKey] || ""}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                          active
+                            ? "bg-pranko-lime text-pranko-bg border-pranko-lime"
+                            : "bg-pranko-bg text-pranko-muted border-pranko-border hover:border-pranko-lime/60 hover:text-white"
+                        }`}
+                      >
+                        {tpl.emoji} {templateText[tpl.titleKey] || tpl.id}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-pranko-muted text-[11px] mt-2">{t("xmasPackHint")}</p>
+              </div>
               <label className="block text-sm font-semibold text-white mb-2">{t("promptLabel")}</label>
               <textarea value={prompt} onChange={e => handlePromptChange(e.target.value)} placeholder={t("promptPlaceholder") as string} rows={3} maxLength={1000} className="w-full bg-pranko-bg border-2 border-pranko-border rounded-xl p-3 text-white placeholder-pranko-muted focus:border-pranko-lime focus:outline-none resize-none" />
               <p className="text-pranko-muted text-xs mt-1 text-right">{prompt.length}/1000</p>

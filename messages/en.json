@@ -94,7 +94,9 @@
     "uploadTip": "JPG, PNG. Max 10MB.",
     "promptLabel": "What should happen in the video?",
     "promptPlaceholder": "e.g. make me win the lottery on live TV, make me dance like nobody's watching at a wedding, make me get chased by a giant penguin",
-    "generateButton": "Generate prank video"
+    "generateButton": "Generate prank video",
+    "xmasPackTitle": "🎄 Christmas prank pack",
+    "xmasPackHint": "Tap a festive idea to fill in the prompt — then hit generate."
   },
   "generating": {
     "title": "Pranko is cooking...",
@@ -124,7 +126,7 @@
       "cta": "Subscribe — $4.99/week",
       "ctaActive": "You have an active subscription",
       "feature1": "10 credits per week (1 credit = 1 prank video)",
-      "feature2": "All prank modes (ex, boss, mom, roommate, crush, merge)",
+      "feature2": "All prank modes (ex, boss, mom, roommate, crush, merge, Christmas)",
       "feature3": "5-second AI videos in ~30 seconds",
       "feature4": "Credits refresh every week automatically",
       "feature5": "Cancel anytime, no questions"
