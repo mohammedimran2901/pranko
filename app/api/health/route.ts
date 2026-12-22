@@ -37,6 +37,33 @@ export async function GET() {
     }
   }
 
+  // Supabase reachability — credits fall back to in-memory when it's down.
+  const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const supabase: { configured: boolean; reachable?: boolean; error?: string } = {
+    configured: Boolean(supaUrl && supaKey),
+  };
+  if (supabase.configured) {
+    try {
+      const res = await fetch(`${supaUrl}/rest/v1/user_credits?select=user_id&limit=1`, {
+        headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` },
+        signal: AbortSignal.timeout(4000),
+      });
+      supabase.reachable = res.ok;
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        supabase.error = `HTTP ${res.status}${text ? `: ${text.substring(0, 120)}` : ""}`;
+      }
+    } catch (e: any) {
+      supabase.reachable = false;
+      supabase.error = e.message || "network error";
+    }
+  }
+
   const ok = Boolean(falKey.configured && falKey.valid);
-  return NextResponse.json({ ok, model, falKey }, { status: ok ? 200 : 503 });
+  const creditsBackend = supabase.configured && supabase.reachable ? "supabase" : "memory";
+  return NextResponse.json(
+    { ok, model, falKey, supabase, creditsBackend },
+    { status: ok ? 200 : 503 }
+  );
 }
