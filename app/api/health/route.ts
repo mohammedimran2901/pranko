@@ -40,8 +40,15 @@ export async function GET() {
   // Supabase reachability — credits fall back to in-memory when it's down.
   const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
   const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const supabase: { configured: boolean; reachable?: boolean; error?: string } = {
+  let supabaseHost: string | null = null;
+  try {
+    if (supaUrl) supabaseHost = new URL(supaUrl).hostname;
+  } catch {
+    supabaseHost = "invalid-url";
+  }
+  const supabase: { configured: boolean; host?: string | null; reachable?: boolean; error?: string } = {
     configured: Boolean(supaUrl && supaKey),
+    host: supabaseHost,
   };
   if (supabase.configured) {
     try {
